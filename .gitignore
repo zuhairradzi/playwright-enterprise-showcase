@@ -1,0 +1,25 @@
+# --- Dependencies (restored by `npm ci`, never committed) ---
+node_modules/
+
+# --- Playwright output (generated on every run) ---
+test-results/
+playwright-report/
+blob-report/
+/playwright/.cache/
+
+# --- Allure output ---
+allure-results/
+allure-report/
+
+# --- Auth state: logged-in cookies/tokens, treat as secrets ---
+.auth/
+
+# --- Environment files: secrets live here. Only the template is committed ---
+.env
+.env.*
+!.env.example
+
+# --- Logs and OS noise ---
+*.log
+.DS_Store
+Thumbs.db
