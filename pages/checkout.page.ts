@@ -4,7 +4,7 @@
  * would add files without adding clarity. Split it when it grows.
  */
 import type { Locator, Page } from '@playwright/test';
-import type { Customer } from '../data/builders/customer.builder';
+import type { Customer } from '../data/factories/customer.factory';
 
 export class CheckoutPage {
   // Step one: your information

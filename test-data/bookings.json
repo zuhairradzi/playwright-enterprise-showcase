@@ -1,0 +1,17 @@
+{
+  "defaults": {
+    "firstname": "Student",
+    "lastname": "Tester",
+    "totalprice": 150,
+    "depositpaid": true,
+    "additionalneeds": "Breakfast",
+    "checkinInDays": 30,
+    "nights": 3
+  },
+  "scenarios": {
+    "standard stay": {},
+    "stay without deposit": { "depositpaid": false },
+    "one-night stay": { "nights": 1, "totalprice": 50 },
+    "stay with no extra needs": { "additionalneeds": "None" }
+  }
+}

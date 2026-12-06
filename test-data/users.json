@@ -1,0 +1,34 @@
+{
+  "standard": {
+    "username": "standard_user",
+    "description": "standard user",
+    "outcome": "logged-in",
+    "tags": ["@smoke"]
+  },
+  "lockedOut": {
+    "username": "locked_out_user",
+    "description": "locked-out user",
+    "outcome": "refused",
+    "error": "Epic sadface: Sorry, this user has been locked out."
+  },
+  "problem": {
+    "username": "problem_user",
+    "description": "user with broken product images",
+    "outcome": "logged-in"
+  },
+  "performanceGlitch": {
+    "username": "performance_glitch_user",
+    "description": "user with a slow login",
+    "outcome": "logged-in"
+  },
+  "error": {
+    "username": "error_user",
+    "description": "user who triggers app errors",
+    "outcome": "logged-in"
+  },
+  "visual": {
+    "username": "visual_user",
+    "description": "user with visual glitches",
+    "outcome": "logged-in"
+  }
+}

@@ -11,7 +11,7 @@ It runs only against public practice systems:
 | API    | [Restful Booker](https://restful-booker.herokuapp.com)        |
 | Hybrid | [Restful Booker Platform](https://automationintesting.online) |
 
-> Status: **step 2 — fixtures and page object model.** Layers marked _(coming)_ arrive in later steps.
+> Status: **step 3 — data-driven tests from JSON and CSV.** Layers marked _(coming)_ arrive in later steps.
 
 ## Architecture
 
@@ -20,7 +20,7 @@ flowchart TD
   CFG["config/<br/>environments + .env + zod validation"] --> FIX["fixtures/<br/>wire pages, clients and data into tests"]
   FIX --> PAGES["pages/ + components/<br/>UI actions only, never assert"]
   FIX --> API["api/<br/>API clients + zod schemas"]
-  FIX --> DATA["data/<br/>builders + CSV test data"]
+  FIX --> DATA["data/ + test-data/<br/>JSON + CSV, loaders, factories"]
   PAGES --> SPECS["tests/ + features/<br/>specs and Gherkin: intent + assertions"]
   API --> SPECS
   DATA --> SPECS
@@ -44,17 +44,21 @@ playwright-enterprise-showcase/
 │   └── components/
 │       └── header.component.ts   cart icon, menu, logout (shared by every page)
 ├── api/                    API clients + zod response schemas                 (coming)
-├── data/
-│   ├── users.ts            users by role; passwords come from .env / CI secrets
-│   ├── products.ts         product names as typed constants
-│   └── builders/
-│       └── customer.builder.ts   valid customer by default, override one field
+├── test-data/               raw data files a tester can edit without code
+│   ├── users.json  products.csv  bookings.json
+│   └── env/staging/        per-environment overrides (JSON merged, CSV replaced)
+├── data/                   typed access to test data
+│   ├── loaders/data-file.loader.ts   reads test-data/, applies ENV overrides, validates with zod
+│   ├── users.ts  products.ts         typed models + lookups (passwords come from .env / CI)
+│   └── factories/
+│       ├── booking.factory.ts        defaults from bookings.json + your overrides
+│       └── customer.factory.ts       valid checkout customer, override one field
 ├── utils/                  logger, curl formatter                             (coming)
 ├── features/               Gherkin features + step definitions (playwright-bdd) (coming)
 ├── tests/
 │   ├── setup/auth.setup.ts logs in once, saves the session (storageState)
-│   ├── ui/                 login, cart, checkout specs
-│   ├── api/smoke/          API health check
+│   ├── ui/                 login (per user), catalogue (per product), cart, checkout
+│   ├── api/                health check, create booking (per scenario)
 │   └── hybrid/             API setup + UI check on the same system            (coming)
 ├── .env.example            template for local secrets (the real .env is git-ignored)
 ├── eslint.config.mjs       lint rules: no hard waits, no .only, no missing await
@@ -99,6 +103,28 @@ Copy-Item .env.example .env   # then fill in the demo credentials
 
 `tests/ui/login.spec.ts` is the only spec that starts logged out, because the login screen is what it tests.
 
+### Data-driven tests
+
+One test per data row, with readable titles taken from the data:
+
+| Spec                         | Data                      | Example title                                                |
+| ---------------------------- | ------------------------- | ------------------------------------------------------------ |
+| `tests/ui/login.spec.ts`     | `test-data/users.json`    | `locked-out user (locked_out_user) is refused with an error` |
+| `tests/ui/catalog.spec.ts`   | `test-data/products.csv`  | `"Sauce Labs Backpack" is listed at $29.99`                  |
+| `tests/api/bookings.spec.ts` | `test-data/bookings.json` | `a stay without deposit is saved exactly as sent`            |
+
+Add a row, get a test. A typo in a data file fails before any test runs, naming the file and the field.
+
+Per-environment data lives in `test-data/env/<ENV>/` (see `test-data/README.md`). Compare:
+
+```powershell
+npx playwright test --project=chromium --list
+```
+
+```powershell
+$env:ENV = "staging"; npx playwright test --project=chromium --list; Remove-Item Env:ENV
+```
+
 ### Choosing an environment
 
 `ENV` picks the environment (`dev` by default). Values are read in this order, highest first:
@@ -121,7 +147,8 @@ $env:ENV = "staging"; npm run test:smoke
 | Browsers     | Chromium                 | Chromium, Firefox, WebKit + a browserless API project |
 | Locators     | copied into every test   | once, in a page object; found by role or test id      |
 | Login        | typed in every test      | once per run, reused via saved session (storageState) |
-| Test data    | inline strings           | users by role, named products, builders               |
+| Data-driven  | copy-paste the test      | loop over JSON/CSV rows, one titled test per row      |
+| Test data    | inline strings           | files per ENV, validated; factories with overrides    |
 | Failures     | red text in the terminal | screenshot, video, trace, console log, HTML + Allure  |
 | Retries      | none, or everywhere      | only on CI, for infrastructure blips                  |
 | Quality gate | none                     | ESLint, Prettier, strict TypeScript                   |

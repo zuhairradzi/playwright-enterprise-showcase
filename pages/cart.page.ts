@@ -3,7 +3,6 @@
  * items through locators and decide for themselves what is correct.
  */
 import type { Locator, Page } from '@playwright/test';
-import type { ProductName } from '../data/products';
 
 export class CartPage {
   readonly title: Locator;
@@ -22,7 +21,7 @@ export class CartPage {
     await this.page.goto('/cart.html');
   }
 
-  item(name: ProductName): Locator {
+  item(name: string): Locator {
     return this.items.filter({
       has: this.page.getByTestId('inventory-item-name').getByText(name, { exact: true }),
     });

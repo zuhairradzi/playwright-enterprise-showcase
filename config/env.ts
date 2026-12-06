@@ -31,7 +31,6 @@ const envSchema = z.object({
   HYBRID_BASE_URL: z.url(),
   // Secrets are optional at load time so the smoke suite runs on a fresh clone.
   // A test that needs one calls secret('NAME') and gets a clear error if it is missing.
-  SAUCE_USERNAME: optionalSecret,
   SAUCE_PASSWORD: optionalSecret,
   BOOKER_USERNAME: optionalSecret,
   BOOKER_PASSWORD: optionalSecret,
@@ -49,7 +48,6 @@ if (!parsed.success) {
 export const env: Readonly<Env> = Object.freeze(parsed.data);
 
 type SecretName =
-  | 'SAUCE_USERNAME'
   | 'SAUCE_PASSWORD'
   | 'BOOKER_USERNAME'
   | 'BOOKER_PASSWORD'

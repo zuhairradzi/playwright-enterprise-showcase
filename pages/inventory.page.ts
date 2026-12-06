@@ -4,7 +4,6 @@
  * Like every page object: actions and locators only, no assertions.
  */
 import type { Locator, Page } from '@playwright/test';
-import type { ProductName } from '../data/products';
 
 export class InventoryPage {
   readonly title: Locator;
@@ -20,17 +19,22 @@ export class InventoryPage {
   }
 
   /** The product card for one product, found by its visible name. */
-  item(name: ProductName): Locator {
+  item(name: string): Locator {
     return this.items.filter({
       has: this.page.getByTestId('inventory-item-name').getByText(name, { exact: true }),
     });
   }
 
-  async addToCart(name: ProductName): Promise<void> {
+  /** The price shown on a product card, e.g. "$29.99". */
+  itemPrice(name: string): Locator {
+    return this.item(name).getByTestId('inventory-item-price');
+  }
+
+  async addToCart(name: string): Promise<void> {
     await this.item(name).getByRole('button', { name: 'Add to cart' }).click();
   }
 
-  async removeFromCart(name: ProductName): Promise<void> {
+  async removeFromCart(name: string): Promise<void> {
     await this.item(name).getByRole('button', { name: 'Remove' }).click();
   }
 }
