@@ -11,7 +11,7 @@ It runs only against public practice systems:
 | API    | [Restful Booker](https://restful-booker.herokuapp.com)        |
 | Hybrid | [Restful Booker Platform](https://automationintesting.online) |
 
-> Status: **step 1 — skeleton, config and environments.** Layers marked _(coming)_ arrive in later steps.
+> Status: **step 2 — fixtures and page object model.** Layers marked _(coming)_ arrive in later steps.
 
 ## Architecture
 
@@ -35,17 +35,26 @@ playwright-enterprise-showcase/
 ├── .github/workflows/      CI pipelines                              (coming)
 ├── config/
 │   ├── environments.ts     non-secret settings per ENV (URLs)
-│   └── env.ts              loads .env, validates with zod, exports typed `env`
-├── fixtures/               custom fixtures: one place to build pages/clients  (coming)
-├── pages/                  page objects: locators + actions, no assertions    (coming)
-│   └── components/         reusable UI pieces (header, cart badge)            (coming)
+│   ├── env.ts              loads .env, validates with zod, exports typed `env`
+│   └── paths.ts            shared file paths (saved login session)
+├── fixtures/
+│   └── index.ts            test.extend: builds pages per test, attaches console log on failure
+├── pages/                  page objects: locators + actions, never assert
+│   ├── login.page.ts  inventory.page.ts  cart.page.ts  checkout.page.ts
+│   └── components/
+│       └── header.component.ts   cart icon, menu, logout (shared by every page)
 ├── api/                    API clients + zod response schemas                 (coming)
-├── data/                   test-data builders + CSV files                     (coming)
+├── data/
+│   ├── users.ts            users by role; passwords come from .env / CI secrets
+│   ├── products.ts         product names as typed constants
+│   └── builders/
+│       └── customer.builder.ts   valid customer by default, override one field
 ├── utils/                  logger, curl formatter                             (coming)
 ├── features/               Gherkin features + step definitions (playwright-bdd) (coming)
 ├── tests/
+│   ├── setup/auth.setup.ts logs in once, saves the session (storageState)
+│   ├── ui/                 login, cart, checkout specs
 │   ├── api/smoke/          API health check
-│   ├── ui/smoke/           UI login page check
 │   └── hybrid/             API setup + UI check on the same system            (coming)
 ├── .env.example            template for local secrets (the real .env is git-ignored)
 ├── eslint.config.mjs       lint rules: no hard waits, no .only, no missing await
@@ -81,6 +90,15 @@ Copy-Item .env.example .env   # then fill in the demo credentials
 | `npm run lint`            | ESLint + Prettier check                      |
 | `npm run typecheck`       | TypeScript strict check                      |
 
+### How a UI test gets its pages and login
+
+1. The `setup` project runs `tests/setup/auth.setup.ts` once: it logs in and saves the session to `.auth/` (git-ignored).
+2. The `chromium`, `firefox` and `webkit` projects depend on `setup` and load that session, so tests start on a logged-in page.
+3. Specs ask for page objects as fixtures, for example `async ({ inventoryPage, header }) => …`, and never call `new`.
+4. Page objects only act. Every `expect` lives in the spec, so a failure always points at the test that owns the expectation.
+
+`tests/ui/login.spec.ts` is the only spec that starts logged out, because the login screen is what it tests.
+
 ### Choosing an environment
 
 `ENV` picks the environment (`dev` by default). Values are read in this order, highest first:
@@ -101,7 +119,10 @@ $env:ENV = "staging"; npm run test:smoke
 | Waits        | `waitForTimeout(3000)`   | auto-waiting + web-first assertions; lint bans sleeps |
 | Suites       | run everything           | tags: smoke / regression / ui / api / hybrid / bdd    |
 | Browsers     | Chromium                 | Chromium, Firefox, WebKit + a browserless API project |
-| Failures     | red text in the terminal | screenshot, video, trace, HTML + Allure reports       |
+| Locators     | copied into every test   | once, in a page object; found by role or test id      |
+| Login        | typed in every test      | once per run, reused via saved session (storageState) |
+| Test data    | inline strings           | users by role, named products, builders               |
+| Failures     | red text in the terminal | screenshot, video, trace, console log, HTML + Allure  |
 | Retries      | none, or everywhere      | only on CI, for infrastructure blips                  |
 | Quality gate | none                     | ESLint, Prettier, strict TypeScript                   |
 

@@ -4,6 +4,7 @@
  */
 import { defineConfig, devices, type ReporterDescription } from '@playwright/test';
 import { env } from './config/env';
+import { STANDARD_USER_STATE } from './config/paths';
 
 const isCI = !!process.env.CI;
 
@@ -14,7 +15,15 @@ const reporters: ReporterDescription[] = [
 ];
 if (isCI) reporters.push(['github']); // failures show up as PR annotations
 
-const browserIgnore = /[\\/]tests[\\/]api[\\/]/;
+// UI tests start already logged in: they load the session saved by the setup project.
+function uiProject(name: string, device: string) {
+  return {
+    name,
+    testDir: './tests/ui',
+    dependencies: ['setup'],
+    use: { ...devices[device], baseURL: env.UI_BASE_URL, storageState: STANDARD_USER_STATE },
+  };
+}
 
 export default defineConfig({
   testDir: './tests',
@@ -45,21 +54,15 @@ export default defineConfig({
       testDir: './tests/api',
       use: { baseURL: env.API_BASE_URL },
     },
-    // Browser projects run everything except the pure API tests.
+    // Logs in once and saves the session; browser projects depend on it.
     {
-      name: 'chromium',
-      testIgnore: browserIgnore,
+      name: 'setup',
+      testDir: './tests/setup',
+      testMatch: /.*\.setup\.ts/,
       use: { ...devices['Desktop Chrome'], baseURL: env.UI_BASE_URL },
     },
-    {
-      name: 'firefox',
-      testIgnore: browserIgnore,
-      use: { ...devices['Desktop Firefox'], baseURL: env.UI_BASE_URL },
-    },
-    {
-      name: 'webkit',
-      testIgnore: browserIgnore,
-      use: { ...devices['Desktop Safari'], baseURL: env.UI_BASE_URL },
-    },
+    uiProject('chromium', 'Desktop Chrome'),
+    uiProject('firefox', 'Desktop Firefox'),
+    uiProject('webkit', 'Desktop Safari'),
   ],
 });

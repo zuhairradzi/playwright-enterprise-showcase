@@ -43,6 +43,25 @@ export default defineConfig(
     },
   },
 
+  // UI specs get pages through fixtures, so they import test/expect from fixtures/.
+  {
+    files: ['tests/ui/**/*.ts', 'tests/setup/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: '@playwright/test',
+              message: "Import { test, expect } from 'fixtures' so pages come from fixtures.",
+              allowTypeImports: true,
+            },
+          ],
+        },
+      ],
+    },
+  },
+
   // Plain JS config files are not part of the TypeScript project.
   { files: ['**/*.mjs'], extends: [tseslint.configs.disableTypeChecked] },
 
