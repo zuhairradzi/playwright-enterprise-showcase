@@ -5,6 +5,7 @@
  */
 import type { Locator, Page } from '@playwright/test';
 import type { Customer } from '../data/factories/customer.factory';
+import { step } from '../utils/step';
 
 export class CheckoutPage {
   // Step one: your information
@@ -34,6 +35,7 @@ export class CheckoutPage {
     this.completeHeader = page.getByTestId('complete-header');
   }
 
+  @step
   async fillCustomerInfo({ firstName, lastName, postalCode }: Customer): Promise<void> {
     await this.firstNameInput.fill(firstName);
     await this.lastNameInput.fill(lastName);
@@ -41,6 +43,7 @@ export class CheckoutPage {
     await this.continueButton.click();
   }
 
+  @step
   async finish(): Promise<void> {
     await this.finishButton.click();
   }

@@ -18,5 +18,12 @@
     "noEmit": true
   },
   "include": ["**/*.ts"],
-  "exclude": ["node_modules", "playwright-report", "test-results", "allure-report", ".features-gen"]
+  "exclude": [
+    "node_modules",
+    "playwright-report",
+    "test-results",
+    "allure-report",
+    "reports",
+    ".features-gen"
+  ]
 }

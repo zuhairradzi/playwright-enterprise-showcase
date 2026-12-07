@@ -4,6 +4,7 @@
  */
 import type { Locator, Page } from '@playwright/test';
 import type { ContactMessage } from '../../api/platform/schemas';
+import { step } from '../../utils/step';
 
 export class PlatformHomePage {
   readonly nameInput: Locator;
@@ -25,10 +26,12 @@ export class PlatformHomePage {
     this.submitButton = page.getByRole('button', { name: 'Submit' });
   }
 
+  @step
   async open(): Promise<void> {
     await this.page.goto('/');
   }
 
+  @step
   async sendContactMessage(message: ContactMessage): Promise<void> {
     await this.nameInput.fill(message.name);
     await this.emailInput.fill(message.email);

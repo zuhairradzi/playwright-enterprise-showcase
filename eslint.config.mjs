@@ -14,6 +14,7 @@ export default defineConfig(
     'test-results/',
     'allure-results/',
     'allure-report/',
+    'reports/',
     '.features-gen/',
   ]),
 

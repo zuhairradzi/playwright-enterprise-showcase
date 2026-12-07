@@ -3,6 +3,7 @@
  * items through locators and decide for themselves what is correct.
  */
 import type { Locator, Page } from '@playwright/test';
+import { step } from '../utils/step';
 
 export class CartPage {
   readonly title: Locator;
@@ -17,6 +18,7 @@ export class CartPage {
     this.continueShoppingButton = page.getByRole('button', { name: 'Continue Shopping' });
   }
 
+  @step
   async open(): Promise<void> {
     await this.page.goto('/cart.html');
   }
@@ -27,6 +29,7 @@ export class CartPage {
     });
   }
 
+  @step
   async checkout(): Promise<void> {
     await this.checkoutButton.click();
   }

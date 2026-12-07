@@ -4,6 +4,7 @@
  * page object.
  */
 import type { Locator, Page } from '@playwright/test';
+import { step } from '../../utils/step';
 
 export class HeaderComponent {
   readonly cartLink: Locator;
@@ -18,10 +19,12 @@ export class HeaderComponent {
     this.logoutLink = page.getByTestId('logout-sidebar-link');
   }
 
+  @step
   async openCart(): Promise<void> {
     await this.cartLink.click();
   }
 
+  @step
   async logout(): Promise<void> {
     await this.menuButton.click();
     await this.logoutLink.click();

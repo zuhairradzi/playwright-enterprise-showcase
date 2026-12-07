@@ -2,19 +2,13 @@
  * WHY: the single place that decides HOW tests run (browsers, retries,
  * evidence, reports). Tests only decide WHAT to check.
  */
-import { defineConfig, devices, type ReporterDescription } from '@playwright/test';
+import { defineConfig, devices } from '@playwright/test';
 import { defineBddProject } from 'playwright-bdd';
 import { env } from './config/env';
 import { STANDARD_USER_STATE } from './config/paths';
+import { reporters } from './config/reporting';
 
 const isCI = !!process.env.CI;
-
-const reporters: ReporterDescription[] = [
-  ['list'],
-  ['html', { open: 'never', outputFolder: 'playwright-report' }],
-  ['allure-playwright', { resultsDir: 'allure-results', environmentInfo: { ENV: env.ENV } }],
-];
-if (isCI) reporters.push(['github']); // failures show up as PR annotations
 
 // UI tests start already logged in: they load the session saved by the setup project.
 function uiProject(name: string, device: string) {
@@ -36,7 +30,8 @@ export default defineConfig({
   workers: isCI ? 2 : undefined,
   timeout: 30_000,
   expect: { timeout: 5_000 },
-  reporter: reporters,
+  reporter: reporters, // console, HTML, JUnit, Allure, summary: see config/reporting.ts
+  globalSetup: './config/global-setup.ts',
 
   use: {
     // Evidence on failure: screenshot + video always; trace on CI's first retry

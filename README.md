@@ -11,7 +11,7 @@ It runs only against public practice systems:
 | API    | [Restful Booker](https://restful-booker.herokuapp.com)        |
 | Hybrid | [Restful Booker Platform](https://automationintesting.online) |
 
-> Status: **step 5 — BDD with playwright-bdd.** Layers marked _(coming)_ arrive in later steps.
+> Status: **step 6 — HTML, Allure and JUnit reporting.** Layers marked _(coming)_ arrive in later steps.
 
 ## Architecture
 
@@ -36,8 +36,14 @@ playwright-enterprise-showcase/
 ├── config/
 │   ├── environments.ts     non-secret settings per ENV (URLs)
 │   ├── env.ts              loads .env, validates with zod, exports typed `env`
-│   └── paths.ts            shared file paths (saved login session)
+│   ├── paths.ts            shared file paths (saved login session)
+│   ├── reporting.ts        reporters: console, HTML, JUnit, Allure (+ environment info)
+│   └── global-setup.ts     clears old Allure results before a run
+├── reporters/
+│   └── summary.reporter.ts short end-of-run summary (also the GitHub job summary)
+├── allurerc.mjs            Allure 3 report: name, categories, epic/feature/story tree
 ├── fixtures/               test.extend: specs ask for pages and clients, never call `new`
+│   ├── base.fixtures.ts          root of all fixtures: Allure epic/feature/story/severity
 │   ├── evidence.fixtures.ts      attaches the browser console when a test fails
 │   ├── ui.fixtures.ts            Sauce Demo page objects
 │   ├── api.fixtures.ts           Restful Booker clients (with and without a token)
@@ -64,6 +70,7 @@ playwright-enterprise-showcase/
 │       └── contact-message.factory.ts  valid contact-form message, unique subject
 ├── utils/
 │   ├── curl.ts             request -> curl command, secrets masked
+│   ├── step.ts             @step decorator: page-object actions become report steps
 │   └── tags.ts             appends data-file tags to a test title
 ├── features/               BDD with playwright-bdd
 │   ├── ui/                 login.feature, cart.feature   (Scenario Outline + Examples, tags)
@@ -216,6 +223,49 @@ That folder is not committed because:
 
 If you run `npx playwright test` directly, run `npm run bdd:gen` first (the npm scripts do this for you).
 
+### Reports
+
+One run feeds every report. All report folders are git-ignored and rebuilt on each run.
+
+| Report          | For                     | Where                                | Open it                 |
+| --------------- | ----------------------- | ------------------------------------ | ----------------------- |
+| Console summary | whoever ran the tests   | end of the terminal output           | printed automatically   |
+| Playwright HTML | debugging one failure   | `playwright-report/`                 | `npm run report`        |
+| Allure          | the team, trends, risk  | `allure-results/` → `allure-report/` | `npm run report:allure` |
+| JUnit XML       | CI annotations and tabs | `reports/junit.xml`                  | read by the CI server   |
+| Trace           | step-by-step replay     | `test-results/<test>/trace.zip`      | see below               |
+
+What a report shows for each test:
+
+- **Steps**: page-object actions via the `@step` decorator (`InventoryPage.addToCart('Sauce Labs Backpack')`),
+  API calls (`POST /booking`), Gherkin steps, and every `expect`.
+- **Attachments**: each API request as curl plus its response (secrets masked); on failure a screenshot, video,
+  trace and the browser console log.
+- **Allure labels**, set automatically in `fixtures/base.fixtures.ts`: epic = the system (Sauce Demo shop,
+  Restful Booker, Hotel platform), feature = the describe or Gherkin Feature, story = the inner describe or test,
+  severity = `critical` for `@smoke`, otherwise `normal`.
+- **Allure environment**: ENV, base URLs, local or CI, git commit, Node, Playwright and OS.
+- **Allure categories** (`allurerc.mjs`): gateway errors, missing secret/config/data, API contract broken,
+  test timeouts, failed assertions (possible product bug), test code errors.
+
+Open the reports locally:
+
+```powershell
+npm run report
+```
+
+```powershell
+npm run report:allure
+```
+
+Open a trace, either from the HTML report (click a failed test, then the trace) or directly:
+
+```powershell
+npx playwright show-trace test-results/<test-folder>/trace.zip
+```
+
+Every failure prints its trace path in the console. Traces are kept for failed tests only (locally on any failure, on CI on the first retry).
+
 ### Choosing an environment
 
 `ENV` picks the environment (`dev` by default). Values are read in this order, highest first:
@@ -244,6 +294,7 @@ $env:ENV = "staging"; npm run test:smoke
 | UI + API     | everything through UI    | API for setup/clean-up, UI for the journey (hybrid)   |
 | Clean-up     | leftover data            | each test deletes what it created, via the API        |
 | Failures     | red text in the terminal | screenshot, video, trace, console log, HTML + Allure  |
+| Reports      | scrolling terminal text  | summary, HTML, Allure (labels, categories), JUnit XML |
 | Retries      | none, or everywhere      | CI only; gateway errors retried per call, not test    |
 | BDD          | separate Cucumber setup  | Gherkin on the same fixtures, report and pipeline     |
 | Quality gate | none                     | ESLint, Prettier, strict TypeScript                   |

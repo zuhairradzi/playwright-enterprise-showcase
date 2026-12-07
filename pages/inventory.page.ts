@@ -4,6 +4,7 @@
  * Like every page object: actions and locators only, no assertions.
  */
 import type { Locator, Page } from '@playwright/test';
+import { step } from '../utils/step';
 
 export class InventoryPage {
   readonly title: Locator;
@@ -14,6 +15,7 @@ export class InventoryPage {
     this.items = page.getByTestId('inventory-item');
   }
 
+  @step
   async open(): Promise<void> {
     await this.page.goto('/inventory.html');
   }
@@ -30,10 +32,12 @@ export class InventoryPage {
     return this.item(name).getByTestId('inventory-item-price');
   }
 
+  @step
   async addToCart(name: string): Promise<void> {
     await this.item(name).getByRole('button', { name: 'Add to cart' }).click();
   }
 
+  @step
   async removeFromCart(name: string): Promise<void> {
     await this.item(name).getByRole('button', { name: 'Remove' }).click();
   }

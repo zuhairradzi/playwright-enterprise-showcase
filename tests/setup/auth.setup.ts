@@ -8,11 +8,13 @@ import { STANDARD_USER_STATE } from '../../config/paths';
 import { credentialsFor } from '../../data/users';
 import { expect, test as setup } from '../../fixtures/ui.fixtures';
 
-setup('log in as the standard user', async ({ page, loginPage, inventoryPage }) => {
-  await loginPage.open();
-  await loginPage.login(credentialsFor('standard'));
+setup.describe('Saved login session', () => {
+  setup('log in as the standard user', async ({ page, loginPage, inventoryPage }) => {
+    await loginPage.open();
+    await loginPage.login(credentialsFor('standard'));
 
-  // Save only once the login has really worked, or every test would start broken.
-  await expect(inventoryPage.title).toHaveText('Products');
-  await page.context().storageState({ path: STANDARD_USER_STATE });
+    // Save only once the login has really worked, or every test would start broken.
+    await expect(inventoryPage.title).toHaveText('Products');
+    await page.context().storageState({ path: STANDARD_USER_STATE });
+  });
 });

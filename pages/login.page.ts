@@ -9,6 +9,7 @@
  */
 import type { Locator, Page } from '@playwright/test';
 import type { Credentials } from '../data/users';
+import { step } from '../utils/step';
 
 export class LoginPage {
   readonly usernameInput: Locator;
@@ -23,10 +24,12 @@ export class LoginPage {
     this.errorMessage = page.getByTestId('error');
   }
 
+  @step
   async open(): Promise<void> {
     await this.page.goto('/');
   }
 
+  @step
   async login({ username, password }: Credentials): Promise<void> {
     await this.usernameInput.fill(username);
     await this.passwordInput.fill(password);

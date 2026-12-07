@@ -1,5 +1,6 @@
 /** Admin room list (/admin/rooms). Needs the admin session: see fixtures/hybrid.fixtures.ts. */
 import type { Locator, Page } from '@playwright/test';
+import { step } from '../../utils/step';
 
 export class AdminRoomsPage {
   readonly rooms: Locator;
@@ -8,6 +9,7 @@ export class AdminRoomsPage {
     this.rooms = page.getByTestId('roomlisting');
   }
 
+  @step
   async open(): Promise<void> {
     await this.page.goto('/admin/rooms');
   }
