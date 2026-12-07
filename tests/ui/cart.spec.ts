@@ -3,22 +3,18 @@
  * test goes straight to the feature it is about.
  */
 import { product } from '../../data/products';
-import { expect, test } from '../../fixtures';
+import { expect, test } from '../../fixtures/ui.fixtures';
 
-test.describe('Cart', { tag: ['@ui', '@regression'] }, () => {
+test.describe('Cart @ui @regression', () => {
   test.beforeEach(async ({ inventoryPage }) => {
     await inventoryPage.open();
   });
 
-  test(
-    'adding a product updates the cart badge',
-    { tag: '@smoke' },
-    async ({ inventoryPage, header }) => {
-      await inventoryPage.addToCart(product('backpack').name);
+  test('adding a product updates the cart badge @smoke', async ({ inventoryPage, header }) => {
+    await inventoryPage.addToCart(product('backpack').name);
 
-      await expect(header.cartBadge).toHaveText('1');
-    },
-  );
+    await expect(header.cartBadge).toHaveText('1');
+  });
 
   test('cart lists every product that was added', async ({ inventoryPage, header, cartPage }) => {
     await inventoryPage.addToCart(product('backpack').name);

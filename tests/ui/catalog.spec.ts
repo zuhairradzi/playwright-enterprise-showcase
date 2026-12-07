@@ -4,9 +4,9 @@
  * With ENV=staging the smaller test-data/env/staging/products.csv is used instead.
  */
 import { formatPrice, productCatalog } from '../../data/products';
-import { expect, test } from '../../fixtures';
+import { expect, test } from '../../fixtures/ui.fixtures';
 
-test.describe('Product catalogue', { tag: ['@ui', '@regression', '@data'] }, () => {
+test.describe('Product catalogue @ui @regression @data', () => {
   test.beforeEach(async ({ inventoryPage }) => {
     await inventoryPage.open();
   });

@@ -10,14 +10,14 @@
   },
   "scripts": {
     "test": "playwright test",
-    "test:smoke": "playwright test --grep @smoke --project=chromium --project=api",
+    "test:smoke": "playwright test --grep @smoke --project=chromium --project=api --project=hybrid",
     "test:regression": "playwright test --grep @regression",
     "test:api": "playwright test --grep @api",
     "test:ui": "playwright test --grep @ui",
-    "test:hybrid": "playwright test --grep @hybrid --pass-with-no-tests",
+    "test:hybrid": "playwright test --grep @hybrid",
     "test:bdd": "playwright test --grep @bdd --pass-with-no-tests",
     "report": "playwright show-report",
-    "report:allure": "allure generate allure-results -o allure-report --clean &&allure open allure-report",
+    "report:allure": "allure generate allure-results -o allure-report --clean && allure open allure-report",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit"

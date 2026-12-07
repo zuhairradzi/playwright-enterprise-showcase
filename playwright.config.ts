@@ -64,5 +64,16 @@ export default defineConfig({
     uiProject('chromium', 'Desktop Chrome'),
     uiProject('firefox', 'Desktop Firefox'),
     uiProject('webkit', 'Desktop Safari'),
+    // UI + API on the same system. One browser is enough: these tests check
+    // that the layers agree, not how browsers render. They log in via the API.
+    {
+      name: 'hybrid',
+      testDir: './tests/hybrid',
+      use: {
+        ...devices['Desktop Chrome'],
+        baseURL: env.HYBRID_BASE_URL,
+        testIdAttribute: 'data-testid', // this site uses data-testid, Sauce Demo uses data-test
+      },
+    },
   ],
 });

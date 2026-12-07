@@ -43,9 +43,9 @@ export default defineConfig(
     },
   },
 
-  // UI specs get pages through fixtures, so they import test/expect from fixtures/.
+  // Specs get pages and API clients through fixtures, so they import test/expect from fixtures/.
   {
-    files: ['tests/ui/**/*.ts', 'tests/setup/**/*.ts'],
+    files: ['tests/**/*.ts'],
     rules: {
       '@typescript-eslint/no-restricted-imports': [
         'error',
@@ -53,7 +53,8 @@ export default defineConfig(
           paths: [
             {
               name: '@playwright/test',
-              message: "Import { test, expect } from 'fixtures' so pages come from fixtures.",
+              message:
+                'Import { test, expect } from fixtures/*.fixtures.ts: pages and clients come from fixtures.',
               allowTypeImports: true,
             },
           ],

@@ -6,6 +6,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import type { Booking } from '../../api/restful-booker/schemas';
 import { loadJson } from '../loaders/data-file.loader';
 
 const bookingInputSchema = z.object({
@@ -27,16 +28,6 @@ const bookingsFile = loadJson(
     scenarios: z.record(z.string(), bookingInputSchema.partial()),
   }),
 );
-
-/** The shape Restful Booker expects in POST /booking. */
-export interface Booking {
-  firstname: string;
-  lastname: string;
-  totalprice: number;
-  depositpaid: boolean;
-  bookingdates: { checkin: string; checkout: string };
-  additionalneeds: string;
-}
 
 function isoDatePlusDays(days: number): string {
   const date = new Date();

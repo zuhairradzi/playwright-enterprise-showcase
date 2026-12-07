@@ -6,7 +6,7 @@
  */
 import { STANDARD_USER_STATE } from '../../config/paths';
 import { credentialsFor } from '../../data/users';
-import { expect, test as setup } from '../../fixtures';
+import { expect, test as setup } from '../../fixtures/ui.fixtures';
 
 setup('log in as the standard user', async ({ page, loginPage, inventoryPage }) => {
   await loginPage.open();
