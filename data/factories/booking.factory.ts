@@ -53,11 +53,18 @@ export const bookingFactory = {
     };
   },
 
+  /** One named scenario from bookings.json, e.g. "one-night stay" (used by BDD steps). */
+  forScenario(name: string): Booking {
+    const overrides = bookingsFile.scenarios[name];
+    if (!overrides) throw new Error(`No booking scenario "${name}" in test-data/bookings.json`);
+    return this.build(overrides);
+  },
+
   /** Every named scenario in bookings.json, ready to loop over in a spec. */
   scenarios(): { name: string; booking: Booking }[] {
-    return Object.entries(bookingsFile.scenarios).map(([name, overrides]) => ({
+    return Object.keys(bookingsFile.scenarios).map((name) => ({
       name,
-      booking: this.build(overrides),
+      booking: this.forScenario(name),
     }));
   },
 };

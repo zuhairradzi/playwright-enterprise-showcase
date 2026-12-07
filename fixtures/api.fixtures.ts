@@ -5,7 +5,8 @@
  * `bookingClient` carries an admin token; `guestBookingClient` has none, so a
  * spec can prove the API refuses changes from someone who is not logged in.
  */
-import { test as base } from '@playwright/test';
+// Same root as every other fixture file, so BDD steps can use these clients too.
+import { test as base } from 'playwright-bdd';
 import { AuthClient } from '../api/restful-booker/auth.client';
 import { BookingClient } from '../api/restful-booker/booking.client';
 import { HealthClient } from '../api/restful-booker/health.client';

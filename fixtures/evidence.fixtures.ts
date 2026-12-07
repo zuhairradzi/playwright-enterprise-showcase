@@ -3,8 +3,12 @@
  * from playwright.config.ts; the browser console is the missing piece, because
  * JavaScript errors in the app often explain a UI failure.
  * UI and hybrid fixtures both build on this file.
+ *
+ * WHY 'playwright-bdd' as the base: it is @playwright/test plus a few lazy BDD
+ * fixtures. Rooting every fixture here lets plain specs AND Gherkin steps share
+ * one fixture tree: one framework, two ways to write a test.
  */
-import { test as base } from '@playwright/test';
+import { test as base } from 'playwright-bdd';
 
 export const test = base.extend<{ consoleLogOnFailure: void }>({
   consoleLogOnFailure: [

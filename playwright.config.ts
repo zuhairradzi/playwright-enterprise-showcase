@@ -3,6 +3,7 @@
  * evidence, reports). Tests only decide WHAT to check.
  */
 import { defineConfig, devices, type ReporterDescription } from '@playwright/test';
+import { defineBddProject } from 'playwright-bdd';
 import { env } from './config/env';
 import { STANDARD_USER_STATE } from './config/paths';
 
@@ -74,6 +75,28 @@ export default defineConfig({
         baseURL: env.HYBRID_BASE_URL,
         testIdAttribute: 'data-testid', // this site uses data-testid, Sauce Demo uses data-test
       },
+    },
+    // BDD: Gherkin features turned into ordinary Playwright tests by `bddgen`
+    // (into .features-gen/). Same fixtures, page objects, clients, reporters and
+    // evidence settings as the plain specs: only the way the test is written differs.
+    {
+      ...defineBddProject({
+        name: 'bdd-ui',
+        features: 'features/ui/*.feature',
+        steps: ['features/steps/ui/*.ts', 'fixtures/ui.fixtures.ts'],
+        featuresRoot: 'features',
+      }),
+      // No saved session: the features log in themselves, in a readable Background step.
+      use: { ...devices['Desktop Chrome'], baseURL: env.UI_BASE_URL },
+    },
+    {
+      ...defineBddProject({
+        name: 'bdd-api',
+        features: 'features/api/*.feature',
+        steps: 'features/steps/api/*.ts',
+        featuresRoot: 'features',
+      }),
+      use: { baseURL: env.API_BASE_URL },
     },
   ],
 });

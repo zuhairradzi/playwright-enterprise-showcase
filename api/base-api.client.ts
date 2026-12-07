@@ -32,6 +32,14 @@ const MAX_ATTEMPTS = 3;
 /** Thrown when an API breaks its contract. The message says what and where. */
 export class ApiContractError extends Error {
   override name = 'ApiContractError';
+
+  constructor(
+    message: string,
+    /** The HTTP status, when the status itself broke the contract. */
+    readonly status?: number,
+  ) {
+    super(message);
+  }
 }
 
 export abstract class BaseApiClient {
@@ -102,6 +110,7 @@ export abstract class BaseApiClient {
       throw new ApiContractError(
         `${call.method} ${call.path} returned ${result.status}, expected ${expectedStatus}.\n` +
           `Body: ${result.text.slice(0, 300)}`,
+        result.status,
       );
     }
     return result;

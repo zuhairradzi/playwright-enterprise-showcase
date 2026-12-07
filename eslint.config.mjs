@@ -43,6 +43,15 @@ export default defineConfig(
     },
   },
 
+  // Gherkin steps are test bodies too: teach the Playwright rules that
+  // Given/When/Then work like test(), so expect() inside them is allowed.
+  {
+    files: ['features/steps/**/*.ts'],
+    settings: { playwright: { globalAliases: { test: ['Given', 'When', 'Then'] } } },
+    // Given and When steps arrange and act; only Then steps assert, by design.
+    rules: { 'playwright/expect-expect': 'off' },
+  },
+
   // Specs get pages and API clients through fixtures, so they import test/expect from fixtures/.
   {
     files: ['tests/**/*.ts'],
