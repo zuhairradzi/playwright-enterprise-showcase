@@ -1,0 +1,16 @@
+# WHY a composite action: every workflow prepares the framework the same way.
+# One place to change the Node version or install step, not three.
+name: Set up the test framework
+description: Node from .nvmrc with the npm cache, then a clean install of the locked dependencies.
+runs:
+  using: composite
+  steps:
+    - name: Set up Node (cached npm downloads)
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+
+    - name: Install dependencies exactly as locked
+      run: npm ci
+      shell: bash

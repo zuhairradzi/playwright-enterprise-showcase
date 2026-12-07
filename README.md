@@ -1,5 +1,10 @@
 # Playwright Enterprise Showcase
 
+[![PR checks](https://github.com/zuhairradzi/playwright-enterprise-showcase/actions/workflows/pr.yml/badge.svg?branch=main)](https://github.com/zuhairradzi/playwright-enterprise-showcase/actions/workflows/pr.yml)
+[![Nightly regression](https://github.com/zuhairradzi/playwright-enterprise-showcase/actions/workflows/nightly.yml/badge.svg?branch=main)](https://github.com/zuhairradzi/playwright-enterprise-showcase/actions/workflows/nightly.yml)
+[![Allure report](https://img.shields.io/badge/Allure-report-orange)](https://zuhairradzi.github.io/playwright-enterprise-showcase/)
+[![Playwright](https://img.shields.io/badge/Playwright-1.65.2-2EAD33)](https://playwright.dev)
+
 A **small-scale, full-shape** test automation framework built with Playwright and TypeScript.
 Every layer a mature enterprise framework has is here, and each one is kept small enough to read in a minute.
 
@@ -11,7 +16,7 @@ It runs only against public practice systems:
 | API    | [Restful Booker](https://restful-booker.herokuapp.com)        |
 | Hybrid | [Restful Booker Platform](https://automationintesting.online) |
 
-> Status: **step 6 — HTML, Allure and JUnit reporting.** Layers marked _(coming)_ arrive in later steps.
+> Status: **step 7 — CI with GitHub Actions.**
 
 ## Architecture
 
@@ -32,7 +37,9 @@ flowchart TD
 
 ```text
 playwright-enterprise-showcase/
-├── .github/workflows/      CI pipelines                              (coming)
+├── .github/
+│   ├── actions/setup/      shared CI setup: Node from .nvmrc, npm cache, npm ci
+│   └── workflows/          pr.yml (gate), nightly.yml (sharded regression), manual.yml
 ├── config/
 │   ├── environments.ts     non-secret settings per ENV (URLs)
 │   ├── env.ts              loads .env, validates with zod, exports typed `env`
@@ -266,6 +273,34 @@ npx playwright show-trace test-results/<test-folder>/trace.zip
 
 Every failure prints its trace path in the console. Traces are kept for failed tests only (locally on any failure, on CI on the first retry).
 
+### Continuous integration (GitHub Actions)
+
+Every job runs inside the official Playwright Docker image (`mcr.microsoft.com/playwright:v1.65.2-noble`),
+so CI has exactly the browsers this Playwright version expects. Credentials come from GitHub Secrets only.
+
+| Workflow      | When                                  | What                                                                                                                                                                                                        |
+| ------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pr.yml`      | every push and pull request to `main` | `npm ci` (cached), lint, typecheck, `@smoke` on Chromium. Uploads the HTML report; traces, screenshots and videos only when something failed.                                                               |
+| `nightly.yml` | 02:00 Malaysia time, or by hand       | `@regression` on all browsers + API + hybrid + BDD, split over 3 machines (`--shard=1/3` …). Merges the shards into one HTML report and one Allure report with history, and publishes both to GitHub Pages. |
+| `manual.yml`  | Actions → Manual run → Run workflow   | Pick environment (`dev`/`staging`), suite tag and browser from drop-downs.                                                                                                                                  |
+
+Published reports: [Allure](https://zuhairradzi.github.io/playwright-enterprise-showcase/) ·
+[Playwright HTML](https://zuhairradzi.github.io/playwright-enterprise-showcase/playwright-report/).
+
+**How sharding and merging work:** on CI the `blob` reporter is on (see `config/reporting.ts`). Each shard uploads
+its blob report and Allure results; a final job runs `npx playwright merge-reports --reporter html` and
+`allure generate`. Allure history (trends, new and flaky failures) is one file, `history/history.jsonl`, that the
+nightly run downloads from the last published report before generating the next one.
+
+**One-time GitHub settings** (repository → Settings):
+
+1. **Secrets and variables → Actions → New repository secret**, one per name:
+   `SAUCE_PASSWORD`, `BOOKER_USERNAME`, `BOOKER_PASSWORD`, `PLATFORM_ADMIN_USERNAME`, `PLATFORM_ADMIN_PASSWORD`.
+   The values are the demo credentials published on each practice site.
+2. **Pages → Build and deployment → Source: GitHub Actions.**
+3. **Actions → General → Actions permissions:** allow actions created by GitHub (the workflows use only `actions/*`).
+   Leave **Workflow permissions** at "Read repository contents": each workflow asks for the extra rights it needs.
+
 ### Choosing an environment
 
 `ENV` picks the environment (`dev` by default). Values are read in this order, highest first:
@@ -298,6 +333,7 @@ $env:ENV = "staging"; npm run test:smoke
 | Retries      | none, or everywhere      | CI only; gateway errors retried per call, not test    |
 | BDD          | separate Cucumber setup  | Gherkin on the same fixtures, report and pipeline     |
 | Quality gate | none                     | ESLint, Prettier, strict TypeScript                   |
+| CI           | "works on my machine"    | PR gate, nightly sharded regression, manual runs      |
 
 ## Licence
 

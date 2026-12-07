@@ -51,4 +51,8 @@ export const reporters: ReporterDescription[] = [
   ['allure-playwright', { resultsDir: 'allure-results', environmentInfo }],
   ['./reporters/summary.reporter.ts'], // short summary at the end
 ];
-if (isCI) reporters.push(['github']); // failures show up as PR annotations
+if (isCI) {
+  reporters.push(['github']); // failures show up as annotations on the PR and the run
+  // The mergeable raw form: the nightly run merges its 3 shards into one HTML report.
+  reporters.push(['blob', { outputDir: 'blob-report' }]);
+}

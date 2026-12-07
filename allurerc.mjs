@@ -7,6 +7,9 @@
 export default {
   name: 'Playwright Enterprise Showcase',
   output: './allure-report',
+  // History (trends, flaky and new-failure detection) lives in one file. Locally it
+  // grows with each report; the nightly CI restores it from the published report.
+  historyPath: './allure-history/history.jsonl',
 
   // Failures are sorted into these categories (first match wins), so a reader
   // sees at once "the site was down" vs "the setup is wrong" vs "a possible bug".

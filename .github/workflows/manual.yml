@@ -1,0 +1,78 @@
+# Run any suite on demand: Actions tab -> "Manual run" -> "Run workflow".
+# The inputs are drop-down choices, so nobody can type a broken command.
+name: Manual run
+
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: Environment (config/environments.ts)
+        type: choice
+        options: [dev, staging]
+        default: dev
+      tag:
+        description: Suite (tag)
+        type: choice
+        options: ['@smoke', '@regression', '@api', '@ui', '@hybrid', '@bdd']
+        default: '@smoke'
+      browser:
+        description: Browser for the UI specs (API, hybrid and BDD projects always run)
+        type: choice
+        options: [chromium, firefox, webkit, all]
+        default: chromium
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    name: ${{ inputs.tag }} on ${{ inputs.browser }} (${{ inputs.env }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+    env:
+      HOME: /root
+      ENV: ${{ inputs.env }}
+      SAUCE_PASSWORD: ${{ secrets.SAUCE_PASSWORD }}
+      BOOKER_USERNAME: ${{ secrets.BOOKER_USERNAME }}
+      BOOKER_PASSWORD: ${{ secrets.BOOKER_PASSWORD }}
+      PLATFORM_ADMIN_USERNAME: ${{ secrets.PLATFORM_ADMIN_USERNAME }}
+      PLATFORM_ADMIN_PASSWORD: ${{ secrets.PLATFORM_ADMIN_PASSWORD }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+
+      - name: Generate BDD tests
+        run: npx bddgen
+
+      # Inputs reach the shell as environment variables, never pasted into the script.
+      - name: Run ${{ inputs.tag }}
+        env:
+          TAG: ${{ inputs.tag }}
+          BROWSER: ${{ inputs.browser }}
+        run: |
+          projects=""
+          if [ "$BROWSER" != "all" ]; then
+            projects="--project=$BROWSER --project=api --project=hybrid --project=bdd-ui --project=bdd-api"
+          fi
+          echo "Running: npx playwright test --grep $TAG $projects"
+          npx playwright test --grep "$TAG" $projects
+
+      - name: Upload HTML report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-${{ inputs.env }}-${{ inputs.browser }}
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Upload traces, screenshots and videos of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: failure-evidence-${{ inputs.env }}-${{ inputs.browser }}
+          path: test-results/
+          retention-days: 14

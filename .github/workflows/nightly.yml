@@ -1,0 +1,147 @@
+# Full regression every night: all browsers + API + hybrid + BDD, split over
+# 3 machines (--shard) so it finishes 3x faster. The shards' results are merged
+# into ONE Playwright HTML report and ONE Allure report (with history), and
+# both are published to GitHub Pages.
+name: Nightly regression
+
+on:
+  schedule:
+    - cron: '0 18 * * *' # 18:00 UTC = 02:00 in Malaysia
+  workflow_dispatch: # "Run workflow" button, for a run outside the schedule
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Regression shard ${{ matrix.shard }}/3
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+    strategy:
+      fail-fast: false # one red shard must not hide the results of the others
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      HOME: /root
+      ENV: dev
+      SAUCE_PASSWORD: ${{ secrets.SAUCE_PASSWORD }}
+      BOOKER_USERNAME: ${{ secrets.BOOKER_USERNAME }}
+      BOOKER_PASSWORD: ${{ secrets.BOOKER_PASSWORD }}
+      PLATFORM_ADMIN_USERNAME: ${{ secrets.PLATFORM_ADMIN_USERNAME }}
+      PLATFORM_ADMIN_PASSWORD: ${{ secrets.PLATFORM_ADMIN_PASSWORD }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+
+      - name: Regression tests, shard ${{ matrix.shard }} of 3
+        run: npm run test:regression -- --shard=${{ matrix.shard }}/3
+
+      # On CI the blob reporter is on (config/reporting.ts): it is the mergeable form.
+      - name: Upload blob report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: blob-report-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 3
+
+      - name: Upload Allure results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-results-${{ matrix.shard }}
+          path: allure-results/
+          retention-days: 3
+
+      - name: Upload traces, screenshots and videos of failed tests
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: failure-evidence-shard-${{ matrix.shard }}
+          path: test-results/
+          retention-days: 14
+
+  report:
+    name: Merge reports
+    needs: test
+    if: ${{ !cancelled() }} # build the report even when tests failed: that is when it matters most
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PAGES_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+
+      - name: Download blob reports from all shards
+        uses: actions/download-artifact@v8
+        with:
+          pattern: blob-report-*
+          path: all-blob-reports
+          merge-multiple: true
+
+      - name: Merge into one Playwright HTML report
+        run: npx playwright merge-reports --reporter html ./all-blob-reports
+
+      - name: Download Allure results from all shards
+        uses: actions/download-artifact@v8
+        with:
+          pattern: allure-results-*
+          path: allure-results
+          merge-multiple: true
+
+      # Allure 3 keeps history in one file (allurerc.mjs: historyPath). The last
+      # published report carries it, so the trend continues from night to night.
+      - name: Restore Allure history from the last published report
+        run: |
+          mkdir -p allure-history
+          curl --fail --silent --location "$PAGES_URL/history/history.jsonl" \
+            --output allure-history/history.jsonl || echo "No published history yet: starting a new one."
+
+      - name: Generate Allure report (with history)
+        run: npx allure generate allure-results --clean
+
+      - name: Assemble the Pages site
+        run: |
+          mkdir -p site/history
+          cp -r allure-report/. site/
+          cp -r playwright-report site/playwright-report
+          if [ -f allure-history/history.jsonl ]; then cp allure-history/history.jsonl site/history/; fi
+
+      - name: Upload merged HTML report
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-merged
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Upload Pages site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/
+
+  publish:
+    name: Publish to GitHub Pages
+    needs: report
+    if: ${{ !cancelled() && needs.report.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write # deploy to Pages
+      id-token: write # prove the deployment comes from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

@@ -13,6 +13,7 @@ blob-report/
 allure-results/
 allure-report/
 reports/
+allure-history/
 
 # --- Auth state: logged-in cookies/tokens, treat as secrets ---
 .auth/
