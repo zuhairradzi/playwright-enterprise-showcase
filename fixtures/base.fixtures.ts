@@ -9,11 +9,14 @@
  *   story    = the inner describe (or Scenario Outline), else the test title
  *   severity = critical for @smoke, normal for everything else
  *
+ * Also home of the retry analyzer (flaky-test policy), so it covers every test.
+ *
  * WHY 'playwright-bdd' as the base: it is @playwright/test plus a few lazy BDD
  * fixtures, so plain specs and Gherkin steps share this one fixture tree.
  */
 import * as allure from 'allure-js-commons';
 import { test as base } from 'playwright-bdd';
+import { checkRetryAllowed, recordFailure } from './retry-analyzer';
 
 const EPIC_BY_PROJECT: Record<string, string> = {
   setup: 'Sauce Demo shop (UI)',
@@ -29,7 +32,18 @@ const EPIC_BY_PROJECT: Record<string, string> = {
 /** "Cart @ui @regression" -> "Cart" */
 const withoutTags = (title: string): string => title.replace(/\s@\S+/g, '').trim();
 
-export const test = base.extend<{ allureLabels: void }>({
+export const test = base.extend<{ allureLabels: void; retryAnalyzer: void }>({
+  // Flaky-test policy: CI retries only infrastructure failures (see retry-analyzer.ts).
+  retryAnalyzer: [
+    // eslint-disable-next-line no-empty-pattern -- Playwright needs the {} even with no dependencies
+    async ({}, use, testInfo) => {
+      checkRetryAllowed(testInfo);
+      await use();
+      recordFailure(testInfo);
+    },
+    { auto: true },
+  ],
+
   allureLabels: [
     // eslint-disable-next-line no-empty-pattern -- Playwright needs the {} even with no dependencies
     async ({}, use, testInfo) => {

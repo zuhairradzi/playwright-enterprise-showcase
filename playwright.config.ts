@@ -24,7 +24,8 @@ export default defineConfig({
   testDir: './tests',
   fullyParallel: true, // every test must be independent, so any order and any worker is safe
   forbidOnly: isCI, // a forgotten test.only must never silently shrink the CI run
-  // Retries only on CI, where shared runners and public sites cause infrastructure blips.
+  // Retries only on CI, and only for infrastructure failures: fixtures/retry-analyzer.ts
+  // refuses the retry when the first failure was an assertion or a test bug.
   // Locally a failure should fail at once so you see it.
   retries: isCI ? 1 : 0,
   workers: isCI ? 2 : undefined,

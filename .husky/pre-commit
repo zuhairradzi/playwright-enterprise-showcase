@@ -1,0 +1,10 @@
+# WHY a pre-commit hook: the same checks CI runs, but on YOUR machine, before the
+# commit exists. Badly formatted or lint-failing code never reaches a PR.
+#
+# 1. lint-staged: ESLint --fix + Prettier --write on the STAGED files only (fast),
+#    then re-stages the fixed files. Rules: lint-staged.config.mjs
+# 2. typecheck: the whole project, because a change in one file can break another.
+#
+# Emergency escape (use rarely, CI still checks everything): git commit --no-verify
+npx lint-staged
+npm run typecheck
