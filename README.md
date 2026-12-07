@@ -25,6 +25,9 @@ House rules baked in: page objects never assert · test data from factories, nev
 as curl in the report · smoke under 3 minutes on every PR · secrets only from `.env` / CI secrets · a failing test
 attaches screenshot, trace, video and console log · retries only for infrastructure failures.
 
+Teaching with this repo? See the [Instructor Guide](INSTRUCTOR_GUIDE.md): setup before class, demo scripts,
+what to point at in each file, student questions and troubleshooting.
+
 ## Architecture
 
 ```mermaid
